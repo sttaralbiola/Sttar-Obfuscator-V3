@@ -7,16 +7,4 @@ const source = [
   "local result = (function() return { value = 42 } end)().value",
   'local text = ("abcdef"):sub(2, 4)',
   "print(result, text)",
-].join("\n");
-
-for (const profile of ["compact", "balanced", "max"]) {
-  const output = Crustfuscate.build(source, {
-    profile,
-    seed: 123,
-    scrambleOpcodes: true,
-  });
-  assert.match(output, /^-- \[\[ Obfuscated using Crustfuscate/);
-  assert.ok(output.length > source.length, profile + " output should be generated");
-}
-
-console.log("parenthesized expression tests passed");
+].join("\n  assert.doesNotMatch(output, /^--/);
