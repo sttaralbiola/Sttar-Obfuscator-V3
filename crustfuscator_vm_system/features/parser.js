@@ -405,46 +405,59 @@
         return { kind: "InterpolatedString", parts };
       }
       if (t.type === "kw") {
-        if (t.value === "nil") { this.next(); return { kind: "Nil" }; }
-        if (t.value === "true") { this.next(); return { kind: "True" }; }
-        if (t.value === "false") { this.next(); return { kind: "False" }; }
-        if (t.value === "function") { this.next(); return this.parseFunctionBody(false); }
+        if (t.value === "nil") { this.next(); return this.parseSuffixes({ kind: "Nil" }); }
+        if (t.value === "true") { this.next(); return this.parseSuffixes({ kind: "True" }); }
+        if (t.value === "false") { this.next(); return this.parseSuffixes({ kind: "False" }); }
+        if (t.value === "function") {
+          this.next();
+          return this.parseSuffixes(this.parseFunctionBody(false));
+        }
         if (t.value === "if") return this.parseIfExpression();
       }
-      if (t.type === "op" && t.value === "...") { this.next(); return { kind: "Vararg" }; }
-      if (t.type === "op" && t.value === "{") return this.parseTable();
+      if (t.type === "op" && t.value === "...") { this.next(); return this.parseSuffixes({ kind: "Vararg" }); }
+      if (t.type === "op" && t.value === "{") return this.parseSuffixes(this.parseTable());
       if (t.type === "op" && t.value === "(") {
         this.next();
-        const e = this.parseExpr();
+        const inner = this.parseExpr();
         this.expect("op", ")");
-        return { kind: "Paren", e };
+        return this.parseSuffixes({ kind: "Paren", e: inner });
       }
       if (t.type === "name") {
         this.next();
-        let e = { kind: "Name", name: t.value };
-        while (true) {
-          const s = this.peek();
-          if (s.type === "op" && s.value === ".") {
-            this.next();
-            e = { kind: "Index", obj: e, key: { kind: "String", v: this.expect("name").value } };
-          } else if (s.type === "op" && s.value === "[") {
-            this.next();
-            const k = this.parseExpr();
-            this.expect("op", "]");
-            e = { kind: "Index", obj: e, key: k };
-          } else if (s.type === "op" && s.value === ":") {
-            this.next();
-            e = { kind: "MethodCall", obj: e, name: this.expect("name").value, args: this.parseArgs() };
-          } else if (s.type === "op" && (s.value === "(" || s.value === "{")) {
-            e = { kind: "CallExpr", fn: e, args: this.parseArgs() };
-          } else if (s.type === "string") {
-            this.next();
-            e = { kind: "CallExpr", fn: e, args: [{ kind: "String", v: s.value }] };
-          } else break;
-        }
-        return e;
+        return this.parseSuffixes({ kind: "Name", name: t.value });
       }
       throw new Error(`unexpected ${t.type} ${JSON.stringify(t.value)} line ${t.line}`);
+    }
+
+
+    // Prefix expressions can continue after parentheses or anonymous functions:
+    // (function() end)(), (value).field, and (text):sub(1, 2).
+    parseSuffixes(expr) {
+      let e = expr;
+      while (true) {
+        const s = this.peek();
+        if (s.type === "op" && s.value === ".") {
+          this.next();
+          e = { kind: "Index", obj: e, key: { kind: "String", v: this.expect("name").value } };
+        } else if (s.type === "op" && s.value === "[") {
+          this.next();
+          const key = this.parseExpr();
+          this.expect("op", "]");
+          e = { kind: "Index", obj: e, key };
+        } else if (s.type === "op" && s.value === ":") {
+          this.next();
+          const name = this.expect("name").value;
+          e = { kind: "MethodCall", obj: e, name, args: this.parseArgs() };
+        } else if (s.type === "op" && (s.value === "(" || s.value === "{")) {
+          e = { kind: "CallExpr", fn: e, args: this.parseArgs() };
+        } else if (s.type === "string") {
+          this.next();
+          e = { kind: "CallExpr", fn: e, args: [{ kind: "String", v: s.value }] };
+        } else {
+          break;
+        }
+      }
+      return e;
     }
 
     parseIfExpression() {
