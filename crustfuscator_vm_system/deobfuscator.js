@@ -58,7 +58,7 @@
       else if (ch === "\n") out += "\\n";
       else if (ch === "\r") out += "\\r";
       else if (ch === "\t") out += "\\t";
-      else if (code < 32 || code === 127) out += "\\" + String(code).padStart(3, "0");
+      else if (code < 32 || (code >= 127 && code <= 255)) out += "\\" + String(code).padStart(3, "0");
       else out += ch;
     }
     return out + '"';
@@ -140,23 +140,10 @@
         continue;
       }
       if (/[0-9]/.test(ch) || (ch === "." && /[0-9]/.test(source.charAt(i + 1)))) {
-        i++;
-        if (ch === "0" && /[xX]/.test(source.charAt(i))) {
-          i++;
-          while (i < source.length && /[0-9a-fA-F.]/.test(source.charAt(i))) i++;
-          if (/[pP]/.test(source.charAt(i))) {
-            i++;
-            if (/[+-]/.test(source.charAt(i))) i++;
-            while (/[0-9]/.test(source.charAt(i))) i++;
-          }
-        } else {
-          while (i < source.length && /[0-9.eE]/.test(source.charAt(i))) i++;
-          if (/[+-]/.test(source.charAt(i)) && /[eE]/.test(source.charAt(i - 1))) {
-            i++;
-            while (/[0-9]/.test(source.charAt(i))) i++;
-          }
-        }
-        add("number", source.slice(start, i), null, startLine);
+        const match = source.slice(i).match(/^(?:0[xX][0-9a-fA-F]+(?:\.[0-9a-fA-F]*)?(?:[pP][+-]?\d+)?|(?:\d+\.(?!\.)\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?)/);
+        if (!match) throw new Error("Invalid number at line " + line);
+        i += match[0].length;
+        add("number", match[0], null, startLine);
         continue;
       }
       let operator = "";
@@ -179,7 +166,7 @@
         let cursor = i + 4;
         const bytes = [];
         let expectNumber = true, valid = true;
-        while (cursor < tokens.length && tokens[cursor].value !== ")") {
+        while (cursor < tokens.length && !(tokens[cursor].type === "operator" && tokens[cursor].value === ")")) {
           const token = tokens[cursor];
           if (expectNumber && token.type === "number") {
             const n = Number(token.raw);
@@ -189,7 +176,7 @@
           else { valid = false; break; }
           cursor++;
         }
-        if (valid && cursor < tokens.length && tokens[cursor].value === ")" && (!expectNumber || bytes.length === 0)) {
+        if (valid && cursor < tokens.length && tokens[cursor].type === "operator" && tokens[cursor].value === ")" && (!expectNumber || bytes.length === 0)) {
           const value = String.fromCharCode.apply(null, bytes);
           out.push({ type: "string", raw: quoteLua(value), value, line: a.line });
           stats.stringCharCalls++;
@@ -208,7 +195,7 @@
       const token = tokens[i];
       if (token.type !== "string") { out.push(token); continue; }
       let value = token.value, cursor = i;
-      while (tokens[cursor + 1] && tokens[cursor + 1].value === ".." &&
+      while (tokens[cursor + 1] && tokens[cursor + 1].type === "operator" && tokens[cursor + 1].value === ".." &&
              tokens[cursor + 2] && tokens[cursor + 2].type === "string") {
         value += tokens[cursor + 2].value;
         cursor += 2;
@@ -278,8 +265,8 @@
       add(token.type === "string" ? quoteLua(token.value) : token.raw, space);
 
       if (functionPending) {
-        if (value === "(") functionParens++;
-        else if (value === ")" && functionParens > 0) {
+        if (token.type === "operator" && value === "(") functionParens++;
+        else if (token.type === "operator" && value === ")" && functionParens > 0) {
           functionParens--;
           if (functionParens === 0) { flush(); indent++; functionPending = false; }
         }
