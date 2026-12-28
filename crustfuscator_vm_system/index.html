@@ -365,7 +365,6 @@ greet("Lua")`;
       async function obfuscate() {
         const source = el.inputCode.value;
         if (!source.trim()) return error("Source is empty.");
-        if (source.length > 2 * 1024 * 1024) return error("Input is larger than the 2 MB browser limit.");
         error("");
         const rawSeed = el.seedInput.value.trim();
         const seed = rawSeed ? Number(rawSeed) : null;
@@ -541,7 +540,6 @@ greet("Lua")`;
       el.sourceFileInput.addEventListener("change", async event => {
         const file = event.target.files && event.target.files[0];
         if (!file) return;
-        if (file.size > 2 * 1024 * 1024) { error("File is larger than the 2 MB browser limit."); event.target.value = ""; return; }
         try {
           el.inputCode.value = await file.text();
           updateStats(); error(""); toast("Loaded " + file.name);
