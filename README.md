@@ -1,18 +1,18 @@
 # Crustfuscate
 
-Crustfuscate is a browser-based Lua obfuscator with a dark graphite interface.
+Crustfuscate is a browser-based Lua/Luau workbench with a dark graphite interface.
 
-## Source
+## Features
 
-The website source is extracted into `crustfuscator_vm_system/`. The original upload is retained as `crustfuscator.zip`.
+- **Obfuscate:** builds VM-backed Lua output using the Compact, Balanced, and Max profiles.
+- **Deobfuscate:** a lightweight static cleanup pass that decodes standard quoted-string escapes, folds constant `string.char(...)` calls and adjacent literal concatenations, then formats the source.
+- **Local file workflow:** paste source or load a `.lua`, `.luau`, or `.txt` file. Processing happens in the browser.
 
-A GitHub Actions workflow safely extracts the archive when the archive or extraction workflow changes:
-- Extractor: `scripts/extract_archive.py`
-- Workflow: `.github/workflows/extract-source.yml`
+The Deobfuscate action does not execute submitted code. It does not recover original variable names or reconstruct opaque VM bytecode, encrypted runtime payloads, or dynamically generated logic. A successful static pass is not proof that the whole program has been devirtualized.
 
 ## Run locally
 
-Serve the extracted source directory with any static HTTP server:
+Serve the source directory with any static HTTP server:
 
 ```sh
 cd crustfuscator_vm_system
@@ -21,13 +21,14 @@ python -m http.server 8080
 
 Open `http://localhost:8080`.
 
-## Render
+## Render deployment
 
-The static site is configured to extract the ZIP during its build and publish `dist/crustfuscator_vm_system`.
+The static site extracts `crustfuscator.zip` during its build and publishes `dist/crustfuscator_vm_system`.
 
 Live site: https://crustfuscate.onrender.com
 
-## Technical notes
+When files under `crustfuscator_vm_system/` change, GitHub Actions rebuilds `crustfuscator.zip`; Render then deploys the updated archive automatically.
 
-- The app emits one VM-backed Lua output format. Lua 5.1, Lua 5.4, and Luau-specific code generation are not separate output targets.
-- Test execution uses the Fengari browser runtime bundled in the source.
+## Validation
+
+The GitHub Actions validation workflow checks JavaScript syntax and runs the deobfuscator regression tests.
