@@ -21,7 +21,25 @@ test("health endpoint is public", async () => {
   await withServer(async base => {
     const response = await fetch(base + "/health");
     assert.equal(response.status, 200);
-    assert.equal((await response.json()).ok, true);
+    const body = await response.json();\n    assert.equal(body.ok, true);\n    assert.equal(body.accessConfigured, true);
+  });
+});
+
+test("token verification distinguishes missing and invalid credentials", async () => {
+  await withServer(async base => {
+    const missing = await fetch(base + "/api/verify");
+    assert.equal(missing.status, 401);
+
+    const invalid = await fetch(base + "/api/verify", {
+      headers: { "Authorization": "Bearer " + "x".repeat(40) },
+    });
+    assert.equal(invalid.status, 403);
+
+    const valid = await fetch(base + "/api/verify", {
+      headers: { "Authorization": "Bearer " + token },
+    });
+    assert.equal(valid.status, 200);
+    assert.equal((await valid.json()).authenticated, true);
   });
 });
 
