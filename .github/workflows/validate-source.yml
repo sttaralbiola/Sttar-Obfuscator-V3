@@ -5,6 +5,7 @@ on:
     paths:
       - "crustfuscator_vm_system/**"
       - "tests/**"
+      - "api/**"
       - ".github/workflows/validate-source.yml"
   workflow_dispatch:
 
@@ -39,3 +40,6 @@ jobs:
 
       - name: Run parser regression tests
         run: node tests/parser-prefix.test.cjs
+
+      - name: Test protected output API
+        run: node --test api/server.test.js
