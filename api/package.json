@@ -1,0 +1,13 @@
+{
+  "name": "crustfuscate-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Token-protected delivery endpoint for Crustfuscate output",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --test server.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
