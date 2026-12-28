@@ -1,0 +1,41 @@
+name: Validate Crustfuscate source
+
+on:
+  push:
+    paths:
+      - "crustfuscator_vm_system/**"
+      - "tests/**"
+      - ".github/workflows/validate-source.yml"
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check crustfuscator_vm_system/deobfuscator.js
+          node --check crustfuscator_vm_system/crustfuscate.js
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          html = Path("crustfuscator_vm_system/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script>", html)
+          inline = [script for script in scripts if script.strip()]
+          if not inline:
+              raise SystemExit("No inline application script found")
+          Path("/tmp/crustfuscate-inline.js").write_text(inline[-1], encoding="utf-8")
+          PY
+          node --check /tmp/crustfuscate-inline.js
+
+      - name: Run deobfuscator regression tests
+        run: node tests/deobfuscator.test.cjs
