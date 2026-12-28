@@ -220,7 +220,7 @@
     return out;
   }
 
-  const STATEMENT_STARTS = new Set(["local", "return", "if", "for", "while", "repeat", "break", "continue", "goto", "type", "export"]);
+  const STATEMENT_STARTS = new Set(["local", "return", "if", "for", "while", "repeat", "function", "break", "continue", "goto", "type", "export"]);
   const BINARY = new Set(["=", "+", "-", "*", "/", "//", "%", "^", "==", "~=", "<", ">", "<=", ">=", "..", "..=", "+=", "-=", "*=", "/=", "%=", "^=", "and", "or", "in", "&", "|", "~", "<<", ">>"]);
   const NO_SPACE_BEFORE = new Set([")", "]", "}", ",", ";", ".", ":", "::"]);
   const NO_SPACE_AFTER = new Set(["(", "[", ".", ":", "::"]);
@@ -261,10 +261,10 @@
         continue;
       }
 
-      if (["end", "until", "else", "elseif"].includes(value)) {
+      if (token.type === "word" && ["end", "until", "else", "elseif"].includes(value)) {
         flush();
         indent = Math.max(0, indent - 1);
-      } else if (STATEMENT_STARTS.has(value) && line.trim() && previous &&
+      } else if (token.type === "word" && STATEMENT_STARTS.has(value) && line.trim() && previous &&
           !BINARY.has(previous.value) &&
           ![",", "(", "[", ".", ":", "return", "then", "do"].includes(previous.value)) {
         flush();
@@ -284,17 +284,17 @@
           if (functionParens === 0) { flush(); indent++; functionPending = false; }
         }
       }
-      if (value === "function") { functionPending = true; functionParens = 0; }
+      if (token.type === "word" && value === "function") { functionPending = true; functionParens = 0; }
 
-      if (value === "then" || value === "do" || value === "repeat") {
+      if (token.type === "word" && (value === "then" || value === "do" || value === "repeat")) {
         flush();
         indent++;
-      } else if (value === "else") {
+      } else if (token.type === "word" && value === "else") {
         flush();
         indent++;
-      } else if (value === "end" || value === ";") {
+      } else if ((token.type === "word" && value === "end") || (token.type === "operator" && value === ";")) {
         flush();
-      } else if (value === ",") {
+      } else if (token.type === "operator" && value === ",") {
         if (line && !/\s$/.test(line)) line += " ";
       }
       previous = token;
