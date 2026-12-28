@@ -1,18 +1,21 @@
 # Crustfuscate
 
-Crustfuscate is a browser-based Lua/Luau workbench with a dark graphite interface.
+Crustfuscate is a browser-based Lua/Luau obfuscation workbench.
 
 ## Features
 
-- **Obfuscate:** builds VM-backed Lua output using the Compact, Balanced, and Max profiles.
-- **Deobfuscate:** a lightweight static cleanup pass that decodes standard quoted-string escapes, folds constant `string.char(...)` calls and adjacent literal concatenations, then formats the source.
-- **Local file workflow:** paste source or load a `.lua`, `.luau`, or `.txt` file. Processing happens in the browser.
+- Compact, Balanced, and Max build profiles.
+- Configurable random or fixed seed.
+- Optional opcode mangling.
+- Paste source or load a local .lua, .luau, or .txt file.
+- Copy or save the generated Lua output.
+- Optional Lua test panel using the bundled Fengari runtime.
 
-The Deobfuscate action does not execute submitted code. It does not recover original variable names or reconstruct opaque VM bytecode, encrypted runtime payloads, or dynamically generated logic. A successful static pass is not proof that the whole program has been devirtualized.
+The website runs the obfuscator in the browser. Source code is not uploaded to a processing API.
 
 ## Run locally
 
-Serve the source directory with any static HTTP server:
+Serve `crustfuscator_vm_system/` with any static HTTP server:
 
 ```sh
 cd crustfuscator_vm_system
@@ -21,14 +24,12 @@ python -m http.server 8080
 
 Open `http://localhost:8080`.
 
-## Render deployment
-
-The static site extracts `crustfuscator.zip` during its build and publishes `dist/crustfuscator_vm_system`.
+## Render
 
 Live site: https://crustfuscate.onrender.com
 
-When files under `crustfuscator_vm_system/` change, GitHub Actions rebuilds `crustfuscator.zip`; Render then deploys the updated archive automatically.
+The Render build extracts `crustfuscator.zip` and publishes `dist/crustfuscator_vm_system`. GitHub Actions rebuilds the archive when source files change.
 
 ## Validation
 
-The GitHub Actions validation workflow checks JavaScript syntax and runs the deobfuscator regression tests.
+GitHub Actions checks JavaScript syntax and regression tests for parenthesized Lua expressions, including anonymous-function calls and chained property/method access.
