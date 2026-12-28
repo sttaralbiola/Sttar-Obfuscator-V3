@@ -22,7 +22,7 @@ jobs:
 
       - name: Check JavaScript syntax
         run: |
-          node --check crustfuscator_vm_system/deobfuscator.js
+          node --check crustfuscator_vm_system/features/parser.js
           node --check crustfuscator_vm_system/crustfuscate.js
           python - <<'PY'
           from pathlib import Path
@@ -37,5 +37,5 @@ jobs:
           PY
           node --check /tmp/crustfuscate-inline.js
 
-      - name: Run deobfuscator regression tests
-        run: node tests/deobfuscator.test.cjs
+      - name: Run parser regression tests
+        run: node tests/parser-prefix.test.cjs
