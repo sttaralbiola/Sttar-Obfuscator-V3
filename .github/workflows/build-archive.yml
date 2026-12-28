@@ -46,5 +46,13 @@ jobs:
             echo "Deployment archive is already current."
           else
             git commit -m "Package updated Crustfuscate website"
-            git push
+            for attempt in 1 2 3; do
+              git pull --rebase origin main
+              if git push; then
+                exit 0
+              fi
+              sleep $((attempt * 2))
+            done
+            echo "Could not push the packaged archive after retries."
+            exit 1
           fi
