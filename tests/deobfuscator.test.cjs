@@ -20,7 +20,7 @@ assert.match(numbers.code, /1 \.\. 2/, "number tokens do not consume concatenati
 const repeatLoop = tool.deobfuscate("repeat local x = 1 until x == 1");
 assert.match(repeatLoop.code, /repeat[\s\S]*until x == 1/, "repeat/until formatting remains paired");
 
-assert.throws(() => tool.deobfuscate(""), /empty/i);
+assert.throws(() => tool.deobfuscate(""), /Paste Lua source/i);
 assert.throws(() => tool.deobfuscate("x".repeat(2 * 1024 * 1024 + 1)), /2 MB/i);
 
 console.log("deobfuscator tests passed");
