@@ -41,5 +41,8 @@ jobs:
       - name: Run parser regression tests
         run: node tests/parser-prefix.test.cjs
 
+      - name: Run large source regression test
+        run: node tests/large-source.test.cjs
+
       - name: Test protected output API
         run: node --test api/server.test.js
