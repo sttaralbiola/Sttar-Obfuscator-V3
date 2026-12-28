@@ -18,7 +18,7 @@ function safeTokenEqual(received, expected) {
 
 function bearerToken(req) {
   const value = req.headers.authorization || "";
-  const match = /^Bearer ([A-Za-z0-9._~-]{32,256})$/.exec(value);
+  const match = /^Bearer ([A-Za-z0-9._~-]{8,256})$/.exec(value);
   return match ? match[1] : "";
 }
 
