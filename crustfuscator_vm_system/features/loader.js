@@ -128,7 +128,6 @@ end
       ",unknown=" + JSON.stringify(typeMap.unknown) + "}";
 
     const L = [];
-    L.push("-- [[ Obfuscated using Crustfuscate discord.gg/J73hGz7NJq https://custfuscate.cv/ ]]");
     L.push("return setmetatable({}, {__call=function()");
     L.push("if type(string)~='table' or type(string.find)~='function' or type(string.sub)~='function' or type(string.byte)~='function' or type(string.char)~='function' or type(string.gmatch)~='function' or type(string.match)~='function' then error('crustfuscate: incompatible Lua environment (string library)',0) end");
     L.push("if type(table)~='table' or type(table.concat)~='function' or type(ipairs)~='function' then error('crustfuscate: incompatible Lua environment (table library)',0) end");
