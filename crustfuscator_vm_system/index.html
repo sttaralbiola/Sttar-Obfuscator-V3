@@ -113,8 +113,6 @@
     .seed-wrap input { width: 104px; min-width: 0; font: 11px var(--mono); }
     .alert { display: none; padding: 10px 12px; border: 1px solid #633f42; border-radius: 8px; background: #26191b; color: #d5a6a8; font: 11px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
     .alert.visible { display: block; }
-    .notice { display: none; padding: 10px 12px; border: 1px solid #303238; border-radius: 8px; background: #141518; color: #aeb0b5; font: 11px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-    .notice.visible { display: block; }
     .console { display: none; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #111214; }
     .console.visible { display: block; animation: appear .22s ease both; }
     .console-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--line-soft); color: var(--muted); font: 10px var(--mono); }
@@ -170,7 +168,6 @@
   <script src="./features/minifier.js"></script>
   <script src="./features/builder.js"></script>
   <script src="./crustfuscate.js"></script>
-  <script src="./deobfuscator.js"></script>
 </head>
 <body>
   <div class="app">
@@ -185,7 +182,6 @@
       <div class="top-actions">
         <span class="status"><span class="status-dot" id="statusDot"></span><span id="statusText">Loading tools…</span></span>
         <button class="btn btn-primary" id="obfuscateBtn" type="button" disabled><span class="ico">⌁</span> Obfuscate</button>
-        <button class="btn" id="deobfuscateBtn" type="button" disabled><span class="ico">⌕</span> Deobfuscate</button>
       </div>
     </header>
 
@@ -215,11 +211,9 @@
           </select>
         </div>
       </div>
-      <div class="hint">Deobfuscate is a static pass. Input code is not executed.</div>
     </section>
 
     <div class="alert" id="errorBox" role="alert"></div>
-    <div class="notice" id="noticeBox" role="status"></div>
 
     <main class="workbench">
       <section class="pane">
@@ -278,8 +272,8 @@ end
 greet("Lua")`;
 
       const el = Object.fromEntries([
-        "statusDot","statusText","obfuscateBtn","deobfuscateBtn","buildProfile","seedInput",
-        "scrambleOpcodes","randomSeedBtn","clearSeedBtn","errorBox","noticeBox","inputCode",
+        
+        
         "outputCode","inputStats","outputStats","buildMetrics","loadSampleBtn","uploadSourceBtn",
         "sourceFileInput","clearInputBtn","testRunBtn","copyOutputBtn","downloadOutputBtn",
         "consolePanel","consoleBody","closeConsoleBtn","toast"
@@ -299,10 +293,6 @@ greet("Lua")`;
         el.errorBox.textContent = message || "";
         el.errorBox.classList.toggle("visible", !!message);
       }
-      function notice(message) {
-        el.noticeBox.textContent = message || "";
-        el.noticeBox.classList.toggle("visible", !!message);
-      }
       function bytes(text) { return new Blob([text]).size; }
       function formatBytes(size) { return size < 1024 ? size + " B" : (size / 1024).toFixed(1) + " KB"; }
       function lineCount(text) { return text ? text.split(/\r\n|\r|\n/).length : 0; }
@@ -311,7 +301,6 @@ greet("Lua")`;
         el.inputStats.textContent = formatBytes(bytes(input)) + " · " + lineCount(input) + " lines";
         el.outputStats.textContent = formatBytes(bytes(output)) + " · " + lineCount(output) + " lines";
         el.obfuscateBtn.disabled = !input.trim() || !window.Crustfuscate || typeof window.Crustfuscate.build !== "function";
-        el.deobfuscateBtn.disabled = !input.trim() || !window.CrustfuscateDeobfuscator;
         el.copyOutputBtn.disabled = !output;
         el.downloadOutputBtn.disabled = !output;
         el.testRunBtn.disabled = !output || !window.fengari;
@@ -332,7 +321,7 @@ greet("Lua")`;
         const source = el.inputCode.value;
         if (!source.trim()) return error("Source is empty.");
         if (source.length > 2 * 1024 * 1024) return error("Input is larger than the 2 MB browser limit.");
-        error(""); notice("");
+        error("");
         const rawSeed = el.seedInput.value.trim();
         const seed = rawSeed ? Number(rawSeed) : null;
         if (seed !== null && (!Number.isInteger(seed) || seed < 1 || seed > 2147483647)) {
@@ -357,30 +346,6 @@ greet("Lua")`;
           error((err && err.message) || String(err));
         } finally {
           busy(el.obfuscateBtn, false);
-        }
-      }
-
-      async function deobfuscate() {
-        const source = el.inputCode.value;
-        if (!source.trim()) return error("Source is empty.");
-        error(""); notice("");
-        busy(el.deobfuscateBtn, true, "Analysing…");
-        const started = performance.now();
-        try {
-          await new Promise(resolve => setTimeout(resolve, 0));
-          const result = window.CrustfuscateDeobfuscator.deobfuscate(source);
-          el.outputCode.value = result.code;
-          const elapsed = Math.round(performance.now() - started);
-          const s = result.stats;
-          el.buildMetrics.textContent = elapsed + " ms · " + s.decodedStrings + " strings · " +
-            s.stringCharCalls + " char() · " + s.literalConcats + " joins";
-          notice("Static pass finished.\n" + result.notes.join("\n"));
-          updateStats();
-          toast("Deobfuscation pass complete");
-        } catch (err) {
-          error((err && err.message) || String(err));
-        } finally {
-          busy(el.deobfuscateBtn, false);
         }
       }
 
@@ -437,11 +402,10 @@ greet("Lua")`;
 
       el.inputCode.addEventListener("input", updateStats);
       el.obfuscateBtn.addEventListener("click", obfuscate);
-      el.deobfuscateBtn.addEventListener("click", deobfuscate);
       el.randomSeedBtn.addEventListener("click", () => { el.seedInput.value = Math.floor(Math.random() * 2147483646) + 1; });
       el.clearSeedBtn.addEventListener("click", () => { el.seedInput.value = ""; });
-      el.loadSampleBtn.addEventListener("click", () => { el.inputCode.value = SAMPLE; updateStats(); error(""); notice(""); toast("Sample loaded"); });
-      el.clearInputBtn.addEventListener("click", () => { el.inputCode.value = ""; updateStats(); error(""); notice(""); });
+      el.loadSampleBtn.addEventListener("click", () => { el.inputCode.value = SAMPLE; updateStats(); error(""); toast("Sample loaded"); });
+      el.clearInputBtn.addEventListener("click", () => { el.inputCode.value = ""; updateStats(); error(""); });
       el.uploadSourceBtn.addEventListener("click", () => el.sourceFileInput.click());
       el.sourceFileInput.addEventListener("change", async event => {
         const file = event.target.files && event.target.files[0];
@@ -449,7 +413,7 @@ greet("Lua")`;
         if (file.size > 2 * 1024 * 1024) { error("File is larger than the 2 MB browser limit."); event.target.value = ""; return; }
         try {
           el.inputCode.value = await file.text();
-          updateStats(); error(""); notice(""); toast("Loaded " + file.name);
+          updateStats(); error(""); toast("Loaded " + file.name);
         } catch (err) { error("Could not read file: " + ((err && err.message) || err)); }
         event.target.value = "";
       });
@@ -482,7 +446,7 @@ greet("Lua")`;
           el.inputCode.setRangeText("  ", start, end, "end");
         }
       });
-      if (window.Crustfuscate && window.CrustfuscateDeobfuscator) {
+
         setStatus("ready", "Tools ready");
       } else {
         setStatus("error", "Engine load error");
