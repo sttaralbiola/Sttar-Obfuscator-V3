@@ -24,8 +24,8 @@
         source.indexOf("-- [[ Obfuscated using Crustfuscate ") === 0) {
       const newline = source.indexOf("\n");
       if (newline < 0) return source.trim();
-      output = source.slice(0, newline).trimEnd() + "\n";
-      position = newline + 1;
+      // Drop the generated metadata banner; it is not part of the Lua runtime.
+      position = newline < 0 ? source.length : newline + 1;
     }
     function append(value) {
       if (pendingSpace && output.length > 0 && !output.endsWith("\n")) output += " ";
