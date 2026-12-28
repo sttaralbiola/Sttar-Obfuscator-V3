@@ -3,7 +3,7 @@
 const http = require("node:http");
 const crypto = require("node:crypto");
 
-const MAX_OUTPUT_BYTES = 12 * 1024 * 1024;
+const MAX_OUTPUT_BYTES = 32 * 1024 * 1024;
 const RATE_WINDOW_MS = 60_000;
 const AUTH_RATE_LIMIT = 30;
 const ANON_RATE_LIMIT = 90;
@@ -86,7 +86,21 @@ function createServer(options = {}) {
     const url = new URL(req.url || "/", "http://localhost");
 
     if (req.method === "GET" && url.pathname === "/health") {
-      return sendJson(res, 200, { ok: true, service: "crustfuscate-gateway" });
+      return sendJson(res, 200, {
+        ok: true,
+        service: "crustfuscate-gateway",
+        accessConfigured: Boolean(expectedToken)
+      });
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/verify") {
+      if (!expectedToken) return sendJson(res, 503, { error: "Access is not configured" });
+      const supplied = bearerToken(req);
+      if (!supplied) return sendJson(res, 401, { error: "Bearer token required" });
+      if (!safeTokenEqual(supplied, expectedToken)) {
+        return sendJson(res, 403, { error: "Invalid bearer token" });
+      }
+      return sendJson(res, 200, { ok: true, authenticated: true });
     }
 
     if (!["GET", "POST"].includes(req.method) ||
@@ -99,11 +113,17 @@ function createServer(options = {}) {
     }
 
     const suppliedToken = bearerToken(req);
-    if (!safeTokenEqual(suppliedToken, expectedToken)) {
+    if (!suppliedToken) {
       if (!allowRate("unauthenticated", ANON_RATE_LIMIT)) {
         return sendJson(res, 429, { error: "Too many requests" });
       }
       return sendJson(res, 401, { error: "Bearer token required" });
+    }
+    if (!safeTokenEqual(suppliedToken, expectedToken)) {
+      if (!allowRate("invalid-token", ANON_RATE_LIMIT)) {
+        return sendJson(res, 429, { error: "Too many requests" });
+      }
+      return sendJson(res, 403, { error: "Invalid bearer token" });
     }
 
     const tokenFingerprint = crypto.createHash("sha256").update(suppliedToken).digest("hex");
