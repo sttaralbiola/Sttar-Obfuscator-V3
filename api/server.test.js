@@ -17,11 +17,14 @@ async function withServer(run) {
   }
 }
 
-test("health endpoint is public", async () => {
+test("health endpoint reports configured access without exposing the token", async () => {
   await withServer(async base => {
     const response = await fetch(base + "/health");
     assert.equal(response.status, 200);
-    const body = await response.json();\n    assert.equal(body.ok, true);\n    assert.equal(body.accessConfigured, true);
+    const body = await response.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.accessConfigured, true);
+    assert.equal("token" in body, false);
   });
 });
 
