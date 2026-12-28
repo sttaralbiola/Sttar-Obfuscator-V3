@@ -339,7 +339,8 @@ greet("Lua")`;
         el.obfuscateBtn.disabled = !input.trim() || !window.Crustfuscate || typeof window.Crustfuscate.build !== "function";
         el.copyOutputBtn.disabled = !output;
         el.downloadOutputBtn.disabled = !output;
-        el.testRunBtn.disabled = !output || !window.fengari;\n        el.publishBtn.disabled = !output;
+        el.testRunBtn.disabled = !output || !window.fengari;
+        el.publishBtn.disabled = !output;
       }
       function busy(button, active, label) {
         if (active) {
@@ -467,7 +468,8 @@ greet("Lua")`;
         }
       }
 
-      el.publishBtn.addEventListener("click", publishOutput);\n      el.inputCode.addEventListener("input", updateStats);
+      el.publishBtn.addEventListener("click", publishOutput);
+      el.inputCode.addEventListener("input", updateStats);
       el.obfuscateBtn.addEventListener("click", obfuscate);
       el.randomSeedBtn.addEventListener("click", () => { el.seedInput.value = Math.floor(Math.random() * 2147483646) + 1; });
       el.clearSeedBtn.addEventListener("click", () => { el.seedInput.value = ""; });
