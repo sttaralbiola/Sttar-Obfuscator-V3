@@ -308,11 +308,11 @@ end
 greet("Lua")`;
 
       const el = Object.fromEntries([
-        
-        
-        "outputCode","inputStats","outputStats","buildMetrics","loadSampleBtn","uploadSourceBtn",
-        "sourceFileInput","clearInputBtn","testRunBtn","copyOutputBtn","downloadOutputBtn",
-        "consolePanel","consoleBody","closeConsoleBtn","toast",\n        "publishToken","publishBtn","publishStatus"
+        "statusDot","statusText","errorBox","inputCode","outputCode","inputStats","outputStats","buildMetrics",
+        "obfuscateBtn","loadSampleBtn","uploadSourceBtn","sourceFileInput","clearInputBtn","testRunBtn",
+        "copyOutputBtn","downloadOutputBtn","consolePanel","consoleBody","closeConsoleBtn","toast",
+        "randomSeedBtn","clearSeedBtn","seedInput","scrambleOpcodes","buildProfile",
+        "publishToken","publishBtn","publishStatus"
       ].map(id => [id, document.getElementById(id)]));
 
       function setStatus(kind, message) {
