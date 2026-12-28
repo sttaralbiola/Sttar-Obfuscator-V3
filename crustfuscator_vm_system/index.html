@@ -447,6 +447,7 @@ greet("Lua")`;
         }
       });
 
+      if (window.Crustfuscate && typeof window.Crustfuscate.build === "function") {
         setStatus("ready", "Tools ready");
       } else {
         setStatus("error", "Engine load error");
